@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinche Frío | Catálogo Interactivo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Chocolate & Cream (Warm Neutrals) -->
+    <!-- Application Structure Plan: 
+         1. Hero Section: Brand Identity ("Pinche Frío") and Slogan.
+         2. Main Dashboard: Split view. Left side for selection (Size S/M/L) and details. Right side for Data Visualization (Price/Material analysis).
+         3. Dynamic Content Area: Updates based on selection (Breeds, Dimensions, Value Props).
+         4. Investor/Details Section: Static grid for core value propositions (Anatomical Design, Durability).
+         This structure allows users (customers or investors) to quickly toggle between products to see the scaling of price and materials, fulfilling the need for a comparative catalog.
+    -->
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            dark: '#3E2723',   // Dark Chocolate
+                            main: '#5D4037',   // Milk Chocolate
+                            light: '#D7CCC8',  // Latte
+                            accent: '#FF7043', // Warm Orange
+                            bg: '#FAF8F5'      // Off-white/Cream
+                        }
+                    },
+                    fontFamily: {
+                        'brand': ['Fredoka', 'sans-serif'],
+                        'body': ['Nunito', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #FAF8F5; color: #3E2723; }
+        h1, h2, h3, .brand-font { font-family: 'Fredoka', sans-serif; }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #FAF8F5; }
+        ::-webkit-scrollbar-thumb { background: #D7CCC8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #5D4037; }
+
+        .size-card { transition: all 0.3s ease; cursor: pointer; border: 2px solid transparent; }
+        .size-card:hover { transform: translateY(-5px); border-color: #D7CCC8; }
+        .size-card.active { border-color: #5D4037; background-color: white; shadow:lg; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-brand-main text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="text-3xl">🐾</span>
+                <h1 class="text-2xl font-bold tracking-wide">Pinche Frío</h1>
+            </div>
+            <button onclick="document.getElementById('catalog-section').scrollIntoView({behavior: 'smooth'})" class="bg-brand-accent hover:bg-orange-600 text-white font-bold py-2 px-4 rounded-full transition shadow-md text-sm md:text-base">
+                Ver Catálogo
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="bg-brand-light/30 py-12 px-4 text-center">
+        <div class="max-w-4xl mx-auto">
+            <h2 class="text-4xl md:text-5xl font-bold text-brand-dark mb-4">¡Que tu perro no tiemble más!</h2>
+            <p class="text-xl text-brand-main mb-8 max-w-2xl mx-auto">Ropa artesanal de alto abrigo con diseño anatómico. Porque el frío no distingue razas, pero el estilo sí.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-brand-light flex flex-col items-center">
+                    <div class="text-4xl mb-2">🧶</div>
+                    <h3 class="font-bold text-lg">100% Artesanal</h3>
+                    <p class="text-sm text-gray-600">Tejido a mano con lana de alta calidad.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-brand-light flex flex-col items-center">
+                    <div class="text-4xl mb-2">🐕</div>
+                    <h3 class="font-bold text-lg">Diseño Anatómico</h3>
+                    <p class="text-sm text-gray-600">Ajuste perfecto en pecho y espalda.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-brand-light flex flex-col items-center">
+                    <div class="text-4xl mb-2">❄️</div>
+                    <h3 class="font-bold text-lg">Alto Abrigo</h3>
+                    <p class="text-sm text-gray-600">Ideal para climas fríos y razas friolentas.</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content: Catalog & Dashboard -->
+    <main id="catalog-section" class="flex-grow container mx-auto px-4 py-12">
+        
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-brand-dark mb-2 text-center md:text-left">Catálogo de Tallas y Precios</h2>
+            <p class="text-brand-main text-center md:text-left">Selecciona una talla para ver los detalles técnicos, razas sugeridas y análisis de costos.</p>
+        </div>
+
+        <!-- Layout Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: Controls & Product Details (5 cols) -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Size Selectors -->
+                <div class="grid grid-cols-3 gap-4">
+                    <div id="btn-s" onclick="updateDashboard('S')" class="size-card active bg-white p-4 rounded-xl shadow text-center group">
+                        <div class="text-2xl mb-1 group-hover:scale-110 transition">🦴</div>
+                        <h3 class="font-bold text-brand-dark">Pequeña (S)</h3>
+                        <span class="text-xs text-gray-500">"El Pinche Mini"</span>
+                    </div>
+                    <div id="btn-m" onclick="updateDashboard('M')" class="size-card bg-white p-4 rounded-xl shadow text-center group">
+                        <div class="text-3xl mb-1 group-hover:scale-110 transition">🦴🦴</div>
+                        <h3 class="font-bold text-brand-dark">Mediana (M)</h3>
+                        <span class="text-xs text-gray-500">"Término Medio"</span>
+                    </div>
+                    <div id="btn-l" onclick="updateDashboard('L')" class="size-card bg-white p-4 rounded-xl shadow text-center group">
+                        <div class="text-4xl mb-1 group-hover:scale-110 transition">🦴🦴🦴</div>
+                        <h3 class="font-bold text-brand-dark">Grande (L)</h3>
+                        <span class="text-xs text-gray-500">"El Pinche Grande"</span>
+                    </div>
+                </div>
+
+                <!-- Product Detail Card -->
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden border border-brand-light">
+                    <div class="bg-brand-main text-white p-6 flex justify-between items-center">
+                        <div>
+                            <h2 id="product-title" class="text-2xl font-bold">El Pinche Mini</h2>
+                            <p id="product-subtitle" class="text-brand-light text-sm">Ideal para razas toy y cachorros</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="block text-xs opacity-75">Precio Sugerido</span>
+                            <span id="product-price" class="text-3xl font-bold text-brand-accent">$50.000</span>
+                            <span class="text-xs">COP</span>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 space-y-6">
+                        <!-- Dimensions Visualizer -->
+                        <div>
+                            <h4 class="font-bold text-brand-dark mb-3 flex items-center"><span class="mr-2">📏</span> Guía de Tallas</h4>
+                            <div class="bg-brand-bg rounded-lg p-4 relative">
+                                <div class="flex justify-between text-sm mb-2 font-semibold">
+                                    <span>Largo Espalda:</span>
+                                    <span id="dim-back" class="text-brand-main">20-25 cm</span>
+                                </div>
+                                <!-- CSS Bar for Back -->
+                                <div class="w-full bg-gray-200 rounded-full h-2.5 mb-4">
+                                    <div id="bar-back" class="bg-brand-main h-2.5 rounded-full transition-all duration-500" style="width: 33%"></div>
+                                </div>
+                                
+                                <div class="flex justify-between text-sm mb-2 font-semibold">
+                                    <span>Contorno Pecho:</span>
+                                    <span id="dim-chest" class="text-brand-main">30-35 cm</span>
+                                </div>
+                                <!-- CSS Bar for Chest -->
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div id="bar-chest" class="bg-brand-accent h-2.5 rounded-full transition-all duration-500" style="width: 30%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Breed List -->
+                        <div>
+                            <h4 class="font-bold text-brand-dark mb-2 flex items-center"><span class="mr-2">🐶</span> Razas Sugeridas</h4>
+                            <div id="breed-list" class="flex flex-wrap gap-2">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                        
+                        <!-- Material Info -->
+                        <div class="flex items-center justify-between border-t border-gray-100 pt-4">
+                            <div class="text-sm text-gray-600">
+                                <span class="font-bold text-brand-dark">Insumos:</span> <span id="material-info">~70-100g de lana</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="bg-brand-light/40 text-brand-dark text-xs px-2 py-1 rounded">Hecho a mano</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Analytics & Comparisons (7 cols) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Introduction to Analytics -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-brand-accent">
+                    <h3 class="font-bold text-lg text-brand-dark mb-2">Análisis de Valor y Costos</h3>
+                    <p class="text-sm text-gray-600">Esta sección visualiza cómo escala el precio en relación con la cantidad de material (lana) necesario para cada talla. Útil para entender la estructura de costos y el valor entregado al cliente.</p>
+                </div>
+
+                <!-- Main Chart -->
+                <div class="bg-white p-4 rounded-xl shadow-lg border border-brand-light">
+                    <h4 class="text-center font-bold text-brand-main mb-4">Relación Precio vs. Material (g)</h4>
+                    <div class="chart-container">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Secondary Info Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Value Proposition 1 -->
+                    <div class="bg-white p-5 rounded-xl border border-gray-200 hover:border-brand-main transition">
+                        <div class="text-brand-accent text-xl mb-2">💎</div>
+                        <h4 class="font-bold text-brand-dark text-sm mb-1">Durabilidad Premium</h4>
+                        <p class="text-xs text-gray-600">Lana seleccionada que no motosea fácilmente, garantizando una prenda que dura varias temporadas.</p>
+                    </div>
+                    <!-- Value Proposition 2 -->
+                    <div class="bg-white p-5 rounded-xl border border-gray-200 hover:border-brand-main transition">
+                        <div class="text-brand-accent text-xl mb-2">✂️</div>
+                        <h4 class="font-bold text-brand-dark text-sm mb-1">Personalización</h4>
+                        <p class="text-xs text-gray-600">Posibilidad de ajustar medidas exactas bajo pedido (Servicio Premium) para perros con medidas atípicas.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-brand-dark text-brand-light py-8 mt-8">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="font-brand text-2xl mb-2">Pinche Frío</h2>
+            <p class="text-sm opacity-80 mb-4">Hecho artesanalmente en Colombia 🇨🇴</p>
+            <div class="text-xs text-gray-400">
+                &copy; 2026 Pinche Frío. Todos los derechos reservados.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Visualization & Content Choices: 
+         1. Chart.js Bar/Line Combo: Chosen to show two different units (Currency and Weight) on the same X-axis (Sizes). This visually justifies the price increase for larger sizes to an investor or analytical customer.
+         2. Interactive Cards: Used for the Size Selector instead of a standard dropdown to make the catalog feel tactile and app-like.
+         3. CSS Width Bars: Used for the "Size Guide" to give an immediate relative sense of scale between the sizes without needing complex graphics.
+         CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+
+    <script>
+        // --- Data Store ---
+        const catalogData = {
+            'S': {
+                title: 'El Pinche Mini',
+                subtitle: 'Pinscher Mini, Yorkie, Chihuahua',
+                price: 50000,
+                priceStr: '$50.000',
+                back: '20-25 cm',
+                chest: '30-35 cm',
+                woolMin: 70,
+                woolMax: 100,
+                woolLabel: '~70-100g',
+                breeds: ['Pinscher Mini', 'Yorkie', 'Chihuahua', 'Cachorros'],
+                barBackPct: '33%', // Relative to max size (approx 70cm)
+                barChestPct: '30%'
+            },
+            'M': {
+                title: 'Pinche Término Medio',
+                subtitle: 'Pug, French Poodle, Beagle',
+                price: 85000,
+                priceStr: '$85.000',
+                back: '35-45 cm',
+                chest: '45-55 cm',
+                woolMin: 150,
+                woolMax: 200,
+                woolLabel: '~150-200g',
+                breeds: ['Pug', 'French Poodle', 'Beagle', 'Boston Terrier'],
+                barBackPct: '60%',
+                barChestPct: '65%'
+            },
+            'L': {
+                title: 'El Pinche Grande',
+                subtitle: 'Golden Retriever, Labrador',
+                price: 130000,
+                priceStr: '$130.000',
+                back: '55-65 cm',
+                chest: '70-80 cm',
+                woolMin: 350,
+                woolMax: 450,
+                woolLabel: '~350-450g',
+                breeds: ['Golden Retriever', 'Labrador', 'Pitbull', 'Border Collie'],
+                barBackPct: '90%',
+                barChestPct: '95%'
+            }
+        };
+
+        let currentChart = null;
+        let selectedSize = 'S';
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            updateDashboard('S'); // Default state
+        });
+
+        // --- Core Logic ---
+        function updateDashboard(size) {
+            selectedSize = size;
+            const data = catalogData[size];
+
+            // Update Text Content
+            document.getElementById('product-title').innerText = data.title;
+            document.getElementById('product-subtitle').innerText = data.subtitle;
+            document.getElementById('product-price').innerText = data.priceStr;
+            document.getElementById('dim-back').innerText = data.back;
+            document.getElementById('dim-chest').innerText = data.chest;
+            document.getElementById('material-info').innerText = data.woolLabel;
+
+            // Update Visual Bars
+            document.getElementById('bar-back').style.width = data.barBackPct;
+            document.getElementById('bar-chest').style.width = data.barChestPct;
+
+            // Update Breeds List
+            const breedContainer = document.getElementById('breed-list');
+            breedContainer.innerHTML = '';
+            data.breeds.forEach(breed => {
+                const badge = document.createElement('span');
+                badge.className = 'bg-brand-light/30 text-brand-dark text-xs font-semibold px-2.5 py-0.5 rounded border border-brand-light';
+                badge.innerText = breed;
+                breedContainer.appendChild(badge);
+            });
+
+            // Update Selection UI
+            ['S', 'M', 'L'].forEach(s => {
+                const btn = document.getElementById(`btn-${s.toLowerCase()}`);
+                if (s === size) {
+                    btn.classList.add('active');
+                    btn.classList.remove('opacity-50');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            // Update Chart Highlight
+            updateChartHighlight(size);
+        }
+
+        // --- Chart.js Implementation ---
+        function initChart() {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            
+            // Chart Data
+            const labels = ['Talla S', 'Talla M', 'Talla L'];
+            const prices = [50000, 85000, 130000];
+            const woolAvg = [85, 175, 400]; // Avg of min/max
+
+            currentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Precio (COP)',
+                            data: prices,
+                            backgroundColor: (ctx) => {
+                                // Dynamic color based on selection (handled in updateChartHighlight, but defaults here)
+                                return ['#5D4037', '#5D4037', '#5D4037']; 
+                            },
+                            yAxisID: 'y',
+                            order: 2,
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Lana Usada (g)',
+                            data: woolAvg,
+                            type: 'line',
+                            borderColor: '#FF7043',
+                            backgroundColor: '#FF7043',
+                            borderWidth: 3,
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            yAxisID: 'y1',
+                            order: 1,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        if (context.datasetIndex === 0) {
+                                            label += new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(context.parsed.y);
+                                        } else {
+                                            label += context.parsed.y + 'g';
+                                        }
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: 'Precio (COP)' },
+                            grid: { color: '#f0f0f0' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: { display: true, text: 'Lana (gramos)' },
+                            grid: { drawOnChartArea: false }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChartHighlight(size) {
+            if (!currentChart) return;
+
+            const indexMap = { 'S': 0, 'M': 1, 'L': 2 };
+            const selectedIndex = indexMap[size];
+
+            // Create color array highlighting the selected bar
+            const colors = ['#D7CCC8', '#D7CCC8', '#D7CCC8']; // Default light
+            colors[selectedIndex] = '#5D4037'; // Selected dark brand color
+
+            currentChart.data.datasets[0].backgroundColor = colors;
+            currentChart.update();
+        }
+    </script>
+</body>
+</html>
